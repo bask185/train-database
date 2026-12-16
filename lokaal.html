@@ -295,12 +295,21 @@ $('btnPrint').onclick=()=>window.print();
 $('btnClear').onclick=()=>{if(confirm('Delete ALL locos?')){db=[];save();render();}};
 
 // ---------- export / import ----------
-$('btnExport').onclick=()=>{
-  const blob=new Blob([JSON.stringify({version:1,locos:db.map(t=>({id:t.id,print:t.print,number:t.nr,dcc:t.dcc,name:t.naam,owner:t.owner,picture:t.img}))},null,1)],{type:'application/json'});
+$('btnExport').onclick=async()=>{
+  const text=JSON.stringify({version:1,locos:db.map(t=>({id:t.id,print:t.print,number:t.nr,dcc:t.dcc,name:t.naam,owner:t.owner,picture:t.img}))},null,1);
+  const name='trains-'+new Date().toISOString().slice(0,10)+'.json';
+  // Chrome/Edge: let the user choose folder and file name
+  if(window.showSaveFilePicker){
+    try{
+      const fh=await showSaveFilePicker({suggestedName:name,types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+      const w=await fh.createWritable();await w.write(text);await w.close();
+      return;
+    }catch(e){if(e.name==='AbortError')return;console.error(e);}
+  }
+  // Other browsers (e.g. Firefox): normal download
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='trains-'+new Date().toISOString().slice(0,10)+'.json';
-  a.click();URL.revokeObjectURL(a.href);
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
 };
 $('btnImport').onclick=()=>$('fImport').click();
 $('fImport').addEventListener('change',e=>{
