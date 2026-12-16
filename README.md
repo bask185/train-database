@@ -8,6 +8,12 @@ Simple train database in a single HTML file (no install, no server). Data is sto
 - Check/uncheck locos for a printout; hide unchecked locos
 - `trains-testdata.json`: example data (British and Irish locos, random owners) - load it with "Import"
 
+## Links
+- BMB page (shared list): https://bask185.github.io/train-database/
+- Public page (own database, JSON import/export): https://bask185.github.io/train-database/lokaal.html
+- File mode page (JSON file + pictures): https://bask185.github.io/train-database/offline.html
+- Repository: https://github.com/bask185/train-database
+
 ## Two pages
 - `index.html`: BMB page, read-only view of the shared Google Sheet (set `SHEET_URL` in the script).
 - `lokaal.html`: for everyone; own database in the browser with JSON import/export and editing.
