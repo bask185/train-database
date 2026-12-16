@@ -63,7 +63,8 @@
     <label>DCC address <span class="hint">(auto: first 2 + last 2 digits)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
     <label>Name / class<input id="fNaam" placeholder="e.g. Class 37" size="22"></label>
     <label>Owner<input id="fOwner" placeholder="e.g. John" size="14" list="ownerList"></label>
-    <label>Picture (path or link) <span class="hint">relative to this HTML file, e.g. pictures/37401.jpg, or https://...</span><input id="fImg" placeholder="pictures/37401.jpg" size="30"></label>
+    <label>Picture <span class="hint">click to choose a file</span><span style="display:flex;gap:6px"><input id="fImg" placeholder="(none)" size="22" readonly><button type="button" id="btnPick">Choose picture…</button><button type="button" id="btnPicClear" title="Remove picture">✕</button></span></label>
+    <input type="file" id="fPickFile" accept="image/*" hidden>
     <img id="preview" alt="" hidden>
     <button class="primary" id="btnSave">Add</button>
     <button id="btnCancel" hidden>Cancel</button>
@@ -95,6 +96,7 @@
     <button class="primary" id="btnPrint">🖨 Print checked</button>
     <span style="flex:1"></span>
     <button id="btnOpen">📂 Open file…</button>
+    <button id="btnPicDir">📁 Pictures folder…</button><span class="hint" id="picDirStatus"></span>
     <button class="primary" id="btnFileSave">💾 Save</button>
     <button id="btnExport">Save as…</button>
     <input type="file" id="fOpen" accept=".json,application/json" hidden>
@@ -225,7 +227,7 @@ function render(){
     const others=c.filter(o=>o.id!==t.id).map(o=>o.nr).join(', ');
     return `<tr class="${conf?'conflict':''} ${t.print?'':'unchecked'}" data-id="${t.id}">
       <td class="noprint"><input type="checkbox" class="chk" ${t.print?'checked':''}></td>
-      <td>${t.img?`<img class="thumb" src="${esc(imgUrl(t.img))}" alt="">`:'<div class="thumb">🚂</div>'}</td>
+      <td>${t.img?picTag(t.img):'<div class="thumb">🚂</div>'}</td>
       <td><b>${esc(t.nr)}</b></td>
       <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
       <td>${esc(t.naam)}</td>
@@ -381,6 +383,85 @@ $('fOpen').addEventListener('change',e=>{
   const r=new FileReader();r.onload=()=>openText(r.result,f.name,null);r.readAsText(f);e.target.value='';
 });
 $('btnFileSave').onclick=()=>doSave(false);
+
+
+// ---------- pictures: choose by clicking ----------
+// Chrome/Edge: pick a "pictures folder" once; pictures chosen from elsewhere are copied into it.
+// The file only stores "pictures/<file name>". Other browsers: pictures are read from a "pictures" folder next to this page.
+let picDir=null, picDirState='none';   // none | ready | needs-permission
+const picCache={};                     // 'pictures/x.jpg' -> blob URL
+const IMG_TYPES=[{description:'Images',accept:{'image/*':['.jpg','.jpeg','.png','.gif','.webp']}}];
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('train-db-file-mode',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});}catch(e){return null;}}
+async function kvSet(k,v){try{const d=await idb();await new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res();});}catch(e){console.error(e);}}
+function isLocalPic(v){return !/^(https?:|data:|blob:)/i.test(v)&&!/drive\.google/.test(v);}
+function picTag(v){
+  if(picCache[v])return `<img class="thumb" src="${esc(picCache[v])}" alt="">`;
+  if(isLocalPic(v)&&picDirState==='ready')return `<img class="thumb" data-pic="${esc(v)}" alt="">`;
+  return `<img class="thumb" src="${esc(imgUrl(v))}" alt="">`;
+}
+async function hydratePics(){
+  for(const img of document.querySelectorAll('img[data-pic]')){
+    const v=img.dataset.pic;
+    try{
+      let url=picCache[v];
+      if(!url){const fh=await picDir.getFileHandle(v.replace(/^pictures\//,''));url=URL.createObjectURL(await fh.getFile());picCache[v]=url;}
+      img.src=url;
+    }catch(e){img.src=v;}
+  }
+}
+function picStatus(){
+  const s=$('picDirStatus');
+  if(!window.showDirectoryPicker){s.textContent='Pictures are read from the "pictures" folder next to this page.';return;}
+  s.textContent=picDirState==='ready'?'\ud83d\udcc1 '+picDir.name:picDirState==='needs-permission'?'\ud83d\udcc1 '+picDir.name+' (click to reconnect)':'no pictures folder chosen yet';
+}
+async function initPicDir(){
+  if(window.showDirectoryPicker){
+    try{
+      const h=await kvGet('picDir');
+      if(h){picDir=h;picDirState=(await h.queryPermission({mode:'readwrite'}))==='granted'?'ready':'needs-permission';}
+    }catch(e){console.error(e);}
+  }
+  picStatus();render();
+}
+$('btnPicDir').onclick=async()=>{
+  if(!window.showDirectoryPicker){alert('This browser cannot pick a folder. Put your pictures in a folder called "pictures" next to this page.');return;}
+  try{
+    if(picDir&&picDirState==='needs-permission'){
+      if(await picDir.requestPermission({mode:'readwrite'})==='granted')picDirState='ready';
+    }else{
+      picDir=await showDirectoryPicker({mode:'readwrite',id:'trainpics'});
+      picDirState='ready';await kvSet('picDir',picDir);
+      Object.keys(picCache).forEach(k=>delete picCache[k]);
+    }
+  }catch(e){if(e.name!=='AbortError')console.error(e);}
+  picStatus();render();
+};
+$('btnPick').onclick=async()=>{
+  if(window.showOpenFilePicker&&window.showDirectoryPicker){
+    if(picDirState!=='ready'){alert('First click "Pictures folder..." and choose the folder where your pictures live (or an empty folder to start one).');return;}
+    try{
+      const [fh]=await showOpenFilePicker({types:IMG_TYPES,startIn:picDir,id:'trainpics-file'});
+      let name=fh.name;
+      const inside=await picDir.resolve(fh);
+      if(inside&&inside.length===1){name=inside[0];}
+      else{ // chosen from elsewhere: copy into the pictures folder
+        const file=await fh.getFile();
+        try{const ex=await (await picDir.getFileHandle(name)).getFile();if(ex.size!==file.size)name=name.replace(/(\.[^.]*)?$/,'-'+Date.now()+'$1');}catch(e){}
+        const dst=await picDir.getFileHandle(name,{create:true});
+        const w=await dst.createWritable();await w.write(file);await w.close();
+      }
+      $('fImg').value='pictures/'+name;
+    }catch(e){if(e.name!=='AbortError'){console.error(e);alert('Could not use that picture: '+e.message);}}
+  }else $('fPickFile').click();   // e.g. Firefox: only the file name is known
+};
+$('fPickFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const v='pictures/'+f.name;$('fImg').value=v;picCache[v]=URL.createObjectURL(f);e.target.value='';
+});
+$('btnPicClear').onclick=()=>{$('fImg').value='';};
+{const _r=render;render=function(){_r();hydratePics();};}
+initPicDir();
 
 load();render();updateStatus();
 if(SHEET_MODE){document.body.classList.add('sheet');$('btnRefresh').onclick=loadSheet;loadSheet();}
