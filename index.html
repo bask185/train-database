@@ -38,6 +38,7 @@
     body{background:#fff}
     main{padding:0;max-width:none}
     tr.unchecked{display:none!important}
+    body.nopics .picCol{display:none!important}
     tr.conflict td{background:#fff!important}
     th{position:static}
     .printtitle{display:block!important}
@@ -92,6 +93,7 @@
     <button id="btnAll">Check all visible</button>
     <button id="btnNone">Uncheck all visible</button>
     <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hideUnchecked"> Hide unchecked locos</label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="printPics" checked> Print pictures</label>
     <button class="primary" id="btnPrint">🖨 Print checked</button>
     <span style="flex:1"></span>
     <button class="localonly" id="btnExport">⬇ Export (JSON)</button>
@@ -106,7 +108,7 @@
 <table>
   <thead><tr>
     <th class="noprint nosort" style="width:30px">✔</th>
-    <th class="nosort" style="width:90px">Picture</th>
+    <th class="nosort picCol" style="width:90px">Picture</th>
     <th data-s="nr">Loco number</th>
     <th data-s="dcc">DCC</th>
     <th data-s="naam">Name / class</th>
@@ -230,7 +232,7 @@ function render(){
     const others=c.filter(o=>o.id!==t.id).map(o=>o.nr).join(', ');
     return `<tr class="${conf?'conflict':''} ${t.print?'':'unchecked'}" data-id="${t.id}">
       <td class="noprint"><input type="checkbox" class="chk" ${t.print?'checked':''}></td>
-      <td>${t.img?`<img class="thumb" src="${t.img}" alt="">`:'<div class="thumb">🚂</div>'}</td>
+      <td class="picCol">${t.img?`<img class="thumb" src="${t.img}" alt="">`:'<div class="thumb">🚂</div>'}</td>
       <td><b>${esc(t.nr)}</b></td>
       <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
       <td>${esc(t.naam)}</td>
@@ -307,6 +309,11 @@ $('sortDir').onclick=()=>{sortAsc=!sortAsc;render();};
 function visibleIds(){return [...document.querySelectorAll('#tb tr[data-id]')].map(r=>r.dataset.id);}
 $('btnAll').onclick=()=>{const v=new Set(visibleIds());db.forEach(t=>{if(v.has(t.id))t.print=true});save();render();};
 $('btnNone').onclick=()=>{const v=new Set(visibleIds());db.forEach(t=>{if(v.has(t.id))t.print=false});save();render();};
+// "Print pictures" option: remembered in this browser
+$('printPics').checked=localStorage.getItem('treinen_print_pics')!=='0';
+function applyPics(){document.body.classList.toggle('nopics',!$('printPics').checked);}
+$('printPics').addEventListener('change',()=>{localStorage.setItem('treinen_print_pics',$('printPics').checked?'1':'0');applyPics();});
+applyPics();
 $('btnPrint').onclick=()=>window.print();
 $('btnClear').onclick=()=>{if(confirm('Delete ALL locos?')){db=[];save();render();}};
 
