@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BMB Treinendatabase</title>
+<title>BMB Train Database</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f3f4f6;color:#1f2937}
@@ -48,69 +48,69 @@
 </style>
 </head>
 <body>
-<header><h1>🚂 BMB Treinendatabase <small style="font-size:13px;font-weight:400;margin-left:12px"><a href="lokaal.html" style="color:#cde">→ Eigen database (voor iedereen, JSON import/export)</a></small></h1></header>
+<header><h1>🚂 BMB Train Database <small style="font-size:13px;font-weight:400;margin-left:12px"><a href="lokaal.html" style="color:#cde">→ Personal database (for everyone, JSON import/export)</a></small></h1></header>
 <main>
 
 <div class="card noprint" id="sheetBar">
-  <div class="row"><b>📊 Gedeelde lijst (Google Sheet)</b> <button class="primary" id="btnRefresh">⟳ Ververs</button> <span class="hint" id="sheetInfo"></span></div>
-  <div class="hint" style="margin-top:6px">Bewerken doe je in de Google Sheet. Je vinkjes voor de printout worden alleen in jouw browser onthouden.</div>
+  <div class="row"><b>📊 Shared list (Google Sheet)</b> <button class="primary" id="btnRefresh">⟳ Refresh</button> <span class="hint" id="sheetInfo"></span></div>
+  <div class="hint" style="margin-top:6px">Edit in the Google Sheet. Your print checkmarks are only remembered in your own browser.</div>
 </div>
 
 <div class="card noprint localonly">
-  <h2 id="formTitle">Trein toevoegen</h2>
+  <h2 id="formTitle">Add loco</h2>
   <div class="row">
-    <label>Loknummer<input id="fNr" placeholder="bv. 37 401" size="12"></label>
-    <label>DCC-adres <span class="hint">(auto: eerste + laatste 2 cijfers)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
-    <label>Naam / klasse<input id="fNaam" placeholder="bv. Class 37" size="22"></label>
-    <label>Eigenaar<input id="fOwner" placeholder="bv. Jan" size="14" list="ownerList"></label>
-    <label>Plaatje (jpg/png)<input id="fImg" type="file" accept="image/*"></label>
+    <label>Loco number<input id="fNr" placeholder="e.g. 37 401" size="12"></label>
+    <label>DCC address <span class="hint">(auto: first 2 + last 2 digits)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
+    <label>Name / class<input id="fNaam" placeholder="e.g. Class 37" size="22"></label>
+    <label>Owner<input id="fOwner" placeholder="e.g. John" size="14" list="ownerList"></label>
+    <label>Picture (jpg/png)<input id="fImg" type="file" accept="image/*"></label>
     <img id="preview" alt="" hidden>
-    <button class="primary" id="btnSave">Toevoegen</button>
-    <button id="btnCancel" hidden>Annuleren</button>
+    <button class="primary" id="btnSave">Add</button>
+    <button id="btnCancel" hidden>Cancel</button>
   </div>
   <datalist id="ownerList"></datalist>
 </div>
 
 <div class="card noprint">
-  <h2>Zoeken &amp; filteren</h2>
+  <h2>Search &amp; filter</h2>
   <div class="row">
-    <label>Eigenaar<select id="qOwner"></select></label>
-    <label>DCC-adres<input id="qDcc" type="search" placeholder="bv. 3701" style="width:110px"></label>
-    <label>Nummer / naam<input id="qText" type="search" placeholder="zoek..."></label>
-    <label>Sorteren op
+    <label>Owner<select id="qOwner"></select></label>
+    <label>DCC address<input id="qDcc" type="search" placeholder="e.g. 3701" style="width:110px"></label>
+    <label>Number / name<input id="qText" type="search" placeholder="search..."></label>
+    <label>Sort by
       <select id="sortSel">
-        <option value="nr">Loknummer</option>
-        <option value="dcc">DCC-adres</option>
-        <option value="naam">Naam / klasse</option>
-        <option value="owner">Eigenaar</option>
+        <option value="nr">Loco number</option>
+        <option value="dcc">DCC address</option>
+        <option value="naam">Name / class</option>
+        <option value="owner">Owner</option>
       </select>
     </label>
-    <label>&nbsp;<button id="sortDir">▲ Oplopend</button></label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="onlyConf"> Alleen conflicten</label>
+    <label>&nbsp;<button id="sortDir">▲ Ascending</button></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="onlyConf"> Conflicts only</label>
   </div>
   <div class="row" style="margin-top:10px">
-    <button id="btnAll">Alles zichtbare aanvinken</button>
-    <button id="btnNone">Alles zichtbare uitvinken</button>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hideUnchecked"> Verberg uitgevinkte loks</label>
-    <button class="primary" id="btnPrint">🖨 Print aangevinkte</button>
+    <button id="btnAll">Check all visible</button>
+    <button id="btnNone">Uncheck all visible</button>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hideUnchecked"> Hide unchecked locos</label>
+    <button class="primary" id="btnPrint">🖨 Print checked</button>
     <span style="flex:1"></span>
-    <button class="localonly" id="btnExport">⬇ Exporteren (JSON)</button>
-    <button class="localonly" id="btnImport">⬆ Importeren (JSON)</button>
+    <button class="localonly" id="btnExport">⬇ Export (JSON)</button>
+    <button class="localonly" id="btnImport">⬆ Import (JSON)</button>
     <input type="file" id="fImport" accept=".json,application/json" hidden>
-    <button class="danger localonly" id="btnClear">Alles wissen</button>
+    <button class="danger localonly" id="btnClear">Clear all</button>
   </div>
   <div class="stats" id="stats"></div>
 </div>
 
-<h2 class="printtitle">Locomotieven</h2>
+<h2 class="printtitle">Locomotives</h2>
 <table>
   <thead><tr>
     <th class="noprint nosort" style="width:30px">✔</th>
-    <th class="nosort" style="width:90px">Plaatje</th>
-    <th data-s="nr">Loknummer</th>
+    <th class="nosort" style="width:90px">Picture</th>
+    <th data-s="nr">Loco number</th>
     <th data-s="dcc">DCC</th>
-    <th data-s="naam">Naam / klasse</th>
-    <th data-s="owner">Eigenaar</th>
+    <th data-s="naam">Name / class</th>
+    <th data-s="owner">Owner</th>
     <th class="noprint nosort localonly"></th>
   </tr></thead>
   <tbody id="tb"></tbody>
@@ -118,8 +118,8 @@
 </main>
 
 <script>
-// ===== Google Sheet als bron =====
-// Plak hier de "Publiceren op het web"-link (CSV) van de Google Sheet, of gebruik index.html?sheet=<link>
+// ===== Google Sheet as data source =====
+// Paste the Google Sheet CSV link here, or use index.html?sheet=<link>
 const SHEET_URL='https://docs.google.com/spreadsheets/d/1lNdDyw0c1dE39pyVbVSfkr1PcFWZkWfW6I9PDrlFPZA/gviz/tq?tqx=out:csv&gid=2061787468&headers=1';
 const sheetUrl=new URLSearchParams(location.search).get('sheet')||SHEET_URL;
 const SHEET_MODE=!!sheetUrl;
@@ -128,7 +128,7 @@ let db=[], editId=null, imgData='', dccManual=false, sortKey='nr', sortAsc=true;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// DCC = eerste 2 + laatste 2 cijfers van loknummer (kort nummer, <=4 cijfers: het nummer zelf)
+// DCC = first 2 + last 2 digits of the loco number (short number, <=4 digits: the number itself)
 function calcDcc(nr){
   const d=String(nr).replace(/\D/g,'');
   if(!d) return '';
@@ -139,7 +139,7 @@ function save(){
   try{
     if(SHEET_MODE){localStorage.setItem(PKEY,JSON.stringify(db.filter(t=>!t.print).map(t=>t.id)));return;}
     localStorage.setItem(KEY,JSON.stringify(db));}
-  catch(e){alert('Opslaan mislukt (opslag vol?). Gebruik kleinere plaatjes.');}
+  catch(e){alert('Saving failed (storage full?). Use smaller pictures.');}
 }
 function parseCSV(s){
   const rows=[];let row=[],f='',q=false;
@@ -160,16 +160,16 @@ function imgUrl(u){
   return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w240':u;
 }
 async function loadSheet(){
-  $('sheetInfo').textContent='laden...';
+  $('sheetInfo').textContent='loading...';
   try{
     const r=await fetch(sheetUrl,{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=parseCSV(await r.text());
     const head=rows.shift().map(x=>x.trim().toLowerCase());
     const col=(...keys)=>head.findIndex(h=>keys.some(k=>h.includes(k)));
-    const cO=col('eigenaar','owner'),cI=col('plaatje','afbeeld','foto','image','img'),cD=col('dcc','adres'),
-          cN=col('loknummer','nummer','nr'),cT=col('naam','klasse');
-    if(cN<0&&cD<0)throw new Error('kolommen niet gevonden (nodig: Loknummer, DCC, Naam, Eigenaar, Plaatje)');
+    const cO=col('eigenaar','owner'),cI=col('plaatje','afbeeld','foto','image','img','picture'),cD=col('dcc','adres','address'),
+          cN=col('loknummer','nummer','number','nr'),cT=col('naam','klasse','name','class');
+    if(cN<0&&cD<0)throw new Error('columns not found (needed: Loco number, DCC, Name, Owner, Picture)');
     const off=new Set(JSON.parse(localStorage.getItem(PKEY)||'[]'));
     const seen={};db=[];
     rows.forEach(r=>{
@@ -178,9 +178,9 @@ async function loadSheet(){
       let id=nr+'|'+dcc; seen[id]=(seen[id]||0)+1; if(seen[id]>1)id+='#'+seen[id];
       db.push({id,print:!off.has(id),nr,dcc,naam:(r[cT]||'').trim(),owner:(r[cO]||'').trim(),img:imgUrl(r[cI])});
     });
-    $('sheetInfo').textContent='bijgewerkt '+new Date().toLocaleTimeString('nl-NL')+' · '+db.length+' regels';
+    $('sheetInfo').textContent='updated '+new Date().toLocaleTimeString('en-GB')+' · '+db.length+' rows';
   }catch(e){
-    $('sheetInfo').innerHTML='<span class="warn">Laden mislukt: '+esc(e.message)+'</span>';
+    $('sheetInfo').innerHTML='<span class="warn">Loading failed: '+esc(e.message)+'</span>';
   }
   render();
 }
@@ -204,7 +204,7 @@ function render(){
   // owner dropdown + datalist
   const owners=[...new Set(db.map(t=>t.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const cur=$('qOwner').value;
-  $('qOwner').innerHTML='<option value="">Alle eigenaren</option>'+owners.map(o=>`<option>${esc(o)}</option>`).join('');
+  $('qOwner').innerHTML='<option value="">All owners</option>'+owners.map(o=>`<option>${esc(o)}</option>`).join('');
   $('qOwner').value=owners.includes(cur)?cur:'';
   $('ownerList').innerHTML=owners.map(o=>`<option value="${esc(o)}">`).join('');
 
@@ -232,23 +232,23 @@ function render(){
       <td class="noprint"><input type="checkbox" class="chk" ${t.print?'checked':''}></td>
       <td>${t.img?`<img class="thumb" src="${t.img}" alt="">`:'<div class="thumb">🚂</div>'}</td>
       <td><b>${esc(t.nr)}</b></td>
-      <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Zelfde adres: ${esc(others)}">⚠ ${c.length}× zelfde adres</span>`:''}</td>
+      <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
       <td>${esc(t.naam)}</td>
       <td>${esc(t.owner)}</td>
       <td class="noprint localonly" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
     </tr>`;
-  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">Geen treinen gevonden. Leeg? Voeg er een toe, of klik op ⬆ Importeren en kies treinen-testdata.json</td></tr>';
+  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">No locos found.</td></tr>';
 
   const nConf=Object.values(cm).filter(a=>a.length>1).length;
   const nConfLoks=Object.values(cm).filter(a=>a.length>1).reduce((s,a)=>s+a.length,0);
-  $('stats').innerHTML=`${list.length} getoond van ${db.length} · ${db.filter(t=>t.print).length} aangevinkt voor print · `+
-    (nConf?`<span class="warn">⚠ ${nConf} adressen met conflict (${nConfLoks} loks)</span>`:'geen adresconflicten');
+  $('stats').innerHTML=`${list.length} shown of ${db.length} · ${db.filter(t=>t.print).length} checked for print · `+
+    (nConf?`<span class="warn">⚠ ${nConf} addresses in conflict (${nConfLoks} locos)</span>`:'no address conflicts');
   document.querySelectorAll('th[data-s]').forEach(th=>{
     th.textContent=th.textContent.replace(/ [▲▼]$/,'');
     if(th.dataset.s===sortKey)th.textContent+=sortAsc?' ▲':' ▼';
   });
   $('sortSel').value=sortKey;
-  $('sortDir').textContent=sortAsc?'▲ Oplopend':'▼ Aflopend';
+  $('sortDir').textContent=sortAsc?'▲ Ascending':'▼ Descending';
 }
 
 // ---------- form ----------
@@ -256,7 +256,7 @@ function resetForm(){
   editId=null;imgData='';dccManual=false;
   ['fNr','fDcc','fNaam','fOwner'].forEach(i=>$(i).value='');
   $('fImg').value='';$('preview').hidden=true;
-  $('btnSave').textContent='Toevoegen';$('btnCancel').hidden=true;$('formTitle').textContent='Trein toevoegen';
+  $('btnSave').textContent='Add';$('btnCancel').hidden=true;$('formTitle').textContent='Add loco';
 }
 $('fNr').addEventListener('input',()=>{if(!dccManual)$('fDcc').value=calcDcc($('fNr').value);});
 $('fDcc').addEventListener('input',()=>{dccManual=$('fDcc').value!=='';});
@@ -274,7 +274,7 @@ $('fImg').addEventListener('change',e=>{
 });
 $('btnSave').onclick=()=>{
   const nr=$('fNr').value.trim();
-  if(!nr){alert('Vul een loknummer in');return;}
+  if(!nr){alert('Enter a loco number');return;}
   const dcc=parseInt($('fDcc').value,10)||calcDcc(nr);
   const o={nr,dcc,naam:$('fNaam').value.trim(),owner:$('fOwner').value.trim(),img:imgData};
   if(editId){const t=db.find(x=>x.id===editId);Object.assign(t,o);}
@@ -288,12 +288,12 @@ $('tb').addEventListener('click',e=>{
   const tr=e.target.closest('tr[data-id]'); if(!tr)return;
   const t=db.find(x=>x.id===tr.dataset.id);
   if(e.target.classList.contains('chk')){t.print=e.target.checked;save();render();}
-  else if(e.target.classList.contains('del')){if(confirm('Verwijder '+t.nr+'?')){db=db.filter(x=>x!==t);save();render();}}
+  else if(e.target.classList.contains('del')){if(confirm('Delete '+t.nr+'?')){db=db.filter(x=>x!==t);save();render();}}
   else if(e.target.classList.contains('edit')){
     editId=t.id;imgData=t.img||'';dccManual=true;
     $('fNr').value=t.nr;$('fDcc').value=t.dcc;$('fNaam').value=t.naam;$('fOwner').value=t.owner;
     if(imgData){$('preview').src=imgData;$('preview').hidden=false;}else $('preview').hidden=true;
-    $('btnSave').textContent='Opslaan';$('btnCancel').hidden=false;$('formTitle').textContent='Trein bewerken';
+    $('btnSave').textContent='Save';$('btnCancel').hidden=false;$('formTitle').textContent='Edit loco';
     scrollTo({top:0,behavior:'smooth'});
   }
   else if(e.target.classList.contains('badge')){$('qDcc').value=e.target.dataset.dcc;render();}
@@ -308,14 +308,14 @@ function visibleIds(){return [...document.querySelectorAll('#tb tr[data-id]')].m
 $('btnAll').onclick=()=>{const v=new Set(visibleIds());db.forEach(t=>{if(v.has(t.id))t.print=true});save();render();};
 $('btnNone').onclick=()=>{const v=new Set(visibleIds());db.forEach(t=>{if(v.has(t.id))t.print=false});save();render();};
 $('btnPrint').onclick=()=>window.print();
-$('btnClear').onclick=()=>{if(confirm('ALLE treinen wissen?')){db=[];save();render();}};
+$('btnClear').onclick=()=>{if(confirm('Delete ALL locos?')){db=[];save();render();}};
 
 // ---------- export / import ----------
 $('btnExport').onclick=()=>{
-  const blob=new Blob([JSON.stringify({versie:1,treinen:db},null,1)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({version:1,locos:db.map(t=>({id:t.id,print:t.print,number:t.nr,dcc:t.dcc,name:t.naam,owner:t.owner,picture:t.img}))},null,1)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='treinen-'+new Date().toISOString().slice(0,10)+'.json';
+  a.download='trains-'+new Date().toISOString().slice(0,10)+'.json';
   a.click();URL.revokeObjectURL(a.href);
 };
 $('btnImport').onclick=()=>$('fImport').click();
@@ -325,19 +325,19 @@ $('fImport').addEventListener('change',e=>{
   r.onload=()=>{
     try{
       const j=JSON.parse(r.result);
-      const arr=Array.isArray(j)?j:j.treinen;
-      if(!Array.isArray(arr))throw new Error('geen lijst met treinen');
-      let nieuw=0,bijgewerkt=0;
+      const arr=Array.isArray(j)?j:(j.locos||j.treinen);
+      if(!Array.isArray(arr))throw new Error('no list of locos');
+      let added=0,updated=0;
       arr.forEach(x=>{
-        if(!x||x.nr===undefined)return;
+        if(!x)return; x={...x,nr:x.number??x.nr,naam:x.name??x.naam,img:x.picture??x.img}; if(x.nr===undefined)return;
         const t={id:x.id||uid(),print:x.print!==false,nr:String(x.nr),dcc:parseInt(x.dcc,10)||calcDcc(x.nr),
                  naam:x.naam||'',owner:x.owner||'',img:x.img||''};
         const i=db.findIndex(o=>o.id===t.id);
-        if(i>=0){db[i]=t;bijgewerkt++;}else{db.push(t);nieuw++;}
+        if(i>=0){db[i]=t;updated++;}else{db.push(t);added++;}
       });
       save();render();
-      alert(`Import klaar: ${nieuw} nieuw, ${bijgewerkt} bijgewerkt.`);
-    }catch(err){alert('Import mislukt: '+err.message);}
+      alert(`Import done: ${added} new, ${updated} updated.`);
+    }catch(err){alert('Import failed: '+err.message);}
     $('fImport').value='';
   };
   r.readAsText(f);

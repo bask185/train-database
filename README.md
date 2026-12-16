@@ -1,16 +1,16 @@
-# Treinendatabase
+# Train Database
 
-Eenvoudige treinendatabase in één HTML-bestand (geen installatie, geen server). Opslag in de browser (localStorage), import/export via JSON.
+Simple train database in a single HTML file (no install, no server). Data is stored in the browser (localStorage); import/export with JSON.
 
-- Treinen toevoegen/bewerken met loknummer, naam/klasse, eigenaar en plaatje
-- DCC-adres wordt automatisch: eerste 2 + laatste 2 cijfers van het loknummer
-- Sorteren, zoeken op eigenaar/adres, adresconflicten rood gemarkeerd
-- Loks aan/uitvinken voor printout, uitgevinkte loks verbergen
-- `treinen-testdata.json`: voorbeelddata (Britse en Ierse locs, willekeurige eigenaren) — laden via "Importeren"
+- Add/edit locos: loco number, name/class, owner and a picture
+- DCC address is automatic: first 2 + last 2 digits of the loco number
+- Sort, search by owner/address, address conflicts highlighted in red
+- Check/uncheck locos for a printout; hide unchecked locos
+- `trains-testdata.json`: example data (British and Irish locos, random owners) - load it with "Import"
 
-## Gedeeld gebruiken met een Google Sheet
-Zet de gepubliceerde CSV-link van de Sheet in `SHEET_URL` bovenin het script (of open `index.html?sheet=<link>`). De pagina is dan een alleen-lezen weergave van de Sheet. Kolommen: Loknummer, DCC (leeg = automatisch), Naam, Eigenaar, Plaatje (link). Zie `treinen-sjabloon.csv`.
+## Two pages
+- `index.html`: BMB page, read-only view of the shared Google Sheet (set `SHEET_URL` in the script).
+- `lokaal.html`: for everyone; own database in the browser with JSON import/export and editing.
 
-## Twee pagina's
-- `index.html`: BMB-pagina, alleen-lezen weergave van de gedeelde Google Sheet.
-- `lokaal.html`: voor iedereen; eigen database in de browser met JSON import/export en bewerken.
+## Google Sheet columns
+Loco number, DCC (empty = automatic), Name, Owner, Picture (link). See `trains-template.csv`. Dutch headers (Loknummer, Naam, Eigenaar, Plaatje) also work.
