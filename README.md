@@ -10,3 +10,7 @@ Eenvoudige treinendatabase in één HTML-bestand (geen installatie, geen server)
 
 ## Gedeeld gebruiken met een Google Sheet
 Zet de gepubliceerde CSV-link van de Sheet in `SHEET_URL` bovenin het script (of open `index.html?sheet=<link>`). De pagina is dan een alleen-lezen weergave van de Sheet. Kolommen: Loknummer, DCC (leeg = automatisch), Naam, Eigenaar, Plaatje (link). Zie `treinen-sjabloon.csv`.
+
+## Twee pagina's
+- `index.html`: gedeelde, alleen-lezen weergave van de Google Sheet.
+- `lokaal.html`: eigen database in de browser, met JSON import/export (en bewerken in de pagina).
