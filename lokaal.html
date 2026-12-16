@@ -63,8 +63,6 @@
     <label>DCC address <span class="hint">(auto: first 2 + last 2 digits)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
     <label>Name / class<input id="fNaam" placeholder="e.g. Class 37" size="22"></label>
     <label>Owner<input id="fOwner" placeholder="e.g. John" size="14" list="ownerList"></label>
-    <label>Picture (jpg/png)<input id="fImg" type="file" accept="image/*"></label>
-    <img id="preview" alt="" hidden>
     <button class="primary" id="btnSave">Add</button>
     <button id="btnCancel" hidden>Cancel</button>
   </div>
@@ -106,7 +104,6 @@
 <table>
   <thead><tr>
     <th class="noprint nosort" style="width:30px">✔</th>
-    <th class="nosort" style="width:90px">Picture</th>
     <th data-s="nr">Loco number</th>
     <th data-s="dcc">DCC</th>
     <th data-s="naam">Name / class</th>
@@ -230,14 +227,13 @@ function render(){
     const others=c.filter(o=>o.id!==t.id).map(o=>o.nr).join(', ');
     return `<tr class="${conf?'conflict':''} ${t.print?'':'unchecked'}" data-id="${t.id}">
       <td class="noprint"><input type="checkbox" class="chk" ${t.print?'checked':''}></td>
-      <td>${t.img?`<img class="thumb" src="${t.img}" alt="">`:'<div class="thumb">🚂</div>'}</td>
       <td><b>${esc(t.nr)}</b></td>
       <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
       <td>${esc(t.naam)}</td>
       <td>${esc(t.owner)}</td>
       <td class="noprint localonly" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
     </tr>`;
-  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">No locos found. Add one, import your own JSON, or <a href="trains-testdata.json" download>download example data</a> and import it with ⬆ Import.</td></tr>';
+  }).join('')||'<tr><td colspan="6" id="emptyCell" style="text-align:center;padding:20px;color:#777">No locos found. Add one, import your own JSON, or <a href="trains-testdata.json" download>download example data</a> and import it with ⬆ Import.</td></tr>';
 
   const nConf=Object.values(cm).filter(a=>a.length>1).length;
   const nConfLoks=Object.values(cm).filter(a=>a.length>1).reduce((s,a)=>s+a.length,0);
@@ -255,23 +251,11 @@ function render(){
 function resetForm(){
   editId=null;imgData='';dccManual=false;
   ['fNr','fDcc','fNaam','fOwner'].forEach(i=>$(i).value='');
-  $('fImg').value='';$('preview').hidden=true;
+  
   $('btnSave').textContent='Add';$('btnCancel').hidden=true;$('formTitle').textContent='Add loco';
 }
 $('fNr').addEventListener('input',()=>{if(!dccManual)$('fDcc').value=calcDcc($('fNr').value);});
 $('fDcc').addEventListener('input',()=>{dccManual=$('fDcc').value!=='';});
-$('fImg').addEventListener('change',e=>{
-  const f=e.target.files[0]; if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{const im=new Image();im.onload=()=>{
-    const s=Math.min(1,240/Math.max(im.width,im.height));
-    const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    imgData=c.toDataURL('image/jpeg',0.75);
-    $('preview').src=imgData;$('preview').hidden=false;
-  };im.src=r.result;};
-  r.readAsDataURL(f);
-});
 $('btnSave').onclick=()=>{
   const nr=$('fNr').value.trim();
   if(!nr){alert('Enter a loco number');return;}
@@ -292,7 +276,7 @@ $('tb').addEventListener('click',e=>{
   else if(e.target.classList.contains('edit')){
     editId=t.id;imgData=t.img||'';dccManual=true;
     $('fNr').value=t.nr;$('fDcc').value=t.dcc;$('fNaam').value=t.naam;$('fOwner').value=t.owner;
-    if(imgData){$('preview').src=imgData;$('preview').hidden=false;}else $('preview').hidden=true;
+    
     $('btnSave').textContent='Save';$('btnCancel').hidden=false;$('formTitle').textContent='Edit loco';
     scrollTo({top:0,behavior:'smooth'});
   }
