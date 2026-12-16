@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Treinendatabase (lokaal)</title>
+<title>Treinendatabase</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f3f4f6;color:#1f2937}
@@ -48,7 +48,7 @@
 </style>
 </head>
 <body>
-<header><h1>🚂 Treinendatabase (lokaal) <small style="font-size:13px;font-weight:400;margin-left:12px"><a href="index.html" style="color:#cde">→ Gedeelde lijst (Google Sheet)</a></small></h1></header>
+<header><h1>🚂 Treinendatabase <small style="font-size:13px;font-weight:400;margin-left:12px">Eigen database in je browser · importeren/exporteren met JSON</small></h1></header>
 <main>
 
 <div class="card noprint" id="sheetBar">
@@ -237,7 +237,7 @@ function render(){
       <td>${esc(t.owner)}</td>
       <td class="noprint localonly" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
     </tr>`;
-  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">Geen treinen gevonden. Leeg? Voeg er een toe, of klik op ⬆ Importeren en kies treinen-testdata.json</td></tr>';
+  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">Geen treinen gevonden. Voeg er een toe, importeer je eigen JSON, of <a href="treinen-testdata.json" download>download voorbeelddata</a> en importeer die met ⬆ Importeren.</td></tr>';
 
   const nConf=Object.values(cm).filter(a=>a.length>1).length;
   const nConfLoks=Object.values(cm).filter(a=>a.length>1).reduce((s,a)=>s+a.length,0);
