@@ -7,3 +7,6 @@ Eenvoudige treinendatabase in één HTML-bestand (geen installatie, geen server)
 - Sorteren, zoeken op eigenaar/adres, adresconflicten rood gemarkeerd
 - Loks aan/uitvinken voor printout, uitgevinkte loks verbergen
 - `treinen-testdata.json`: voorbeelddata (Britse en Ierse locs, willekeurige eigenaren) — laden via "Importeren"
+
+## Gedeeld gebruiken met een Google Sheet
+Zet de gepubliceerde CSV-link van de Sheet in `SHEET_URL` bovenin het script (of open `index.html?sheet=<link>`). De pagina is dan een alleen-lezen weergave van de Sheet. Kolommen: Loknummer, DCC (leeg = automatisch), Naam, Eigenaar, Plaatje (link). Zie `treinen-sjabloon.csv`.

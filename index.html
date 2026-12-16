@@ -43,13 +43,20 @@
     .printtitle{display:block!important}
   }
   .printtitle{display:none;font-size:18px;margin:0 0 8px}
+  .sheet .localonly{display:none!important}
+  #sheetBar{display:none}.sheet #sheetBar{display:block}
 </style>
 </head>
 <body>
 <header><h1>🚂 Treinendatabase</h1></header>
 <main>
 
-<div class="card noprint">
+<div class="card noprint" id="sheetBar">
+  <div class="row"><b>📊 Gedeelde lijst (Google Sheet)</b> <button class="primary" id="btnRefresh">⟳ Ververs</button> <span class="hint" id="sheetInfo"></span></div>
+  <div class="hint" style="margin-top:6px">Bewerken doe je in de Google Sheet. Je vinkjes voor de printout worden alleen in jouw browser onthouden.</div>
+</div>
+
+<div class="card noprint localonly">
   <h2 id="formTitle">Trein toevoegen</h2>
   <div class="row">
     <label>Loknummer<input id="fNr" placeholder="bv. 37 401" size="12"></label>
@@ -87,10 +94,10 @@
     <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hideUnchecked"> Verberg uitgevinkte loks</label>
     <button class="primary" id="btnPrint">🖨 Print aangevinkte</button>
     <span style="flex:1"></span>
-    <button id="btnExport">⬇ Exporteren (JSON)</button>
-    <button id="btnImport">⬆ Importeren (JSON)</button>
+    <button class="localonly" id="btnExport">⬇ Exporteren (JSON)</button>
+    <button class="localonly" id="btnImport">⬆ Importeren (JSON)</button>
     <input type="file" id="fImport" accept=".json,application/json" hidden>
-    <button class="danger" id="btnClear">Alles wissen</button>
+    <button class="danger localonly" id="btnClear">Alles wissen</button>
   </div>
   <div class="stats" id="stats"></div>
 </div>
@@ -104,14 +111,19 @@
     <th data-s="dcc">DCC</th>
     <th data-s="naam">Naam / klasse</th>
     <th data-s="owner">Eigenaar</th>
-    <th class="noprint nosort"></th>
+    <th class="noprint nosort localonly"></th>
   </tr></thead>
   <tbody id="tb"></tbody>
 </table>
 </main>
 
 <script>
-const KEY='treinen_db_v1';
+// ===== Google Sheet als bron =====
+// Plak hier de "Publiceren op het web"-link (CSV) van de Google Sheet, of gebruik index.html?sheet=<link>
+const SHEET_URL='';
+const sheetUrl=new URLSearchParams(location.search).get('sheet')||SHEET_URL;
+const SHEET_MODE=!!sheetUrl;
+const KEY='treinen_db_v1', PKEY='treinen_print_off_v1';
 let db=[], editId=null, imgData='', dccManual=false, sortKey='nr', sortAsc=true;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -124,10 +136,56 @@ function calcDcc(nr){
   return parseInt(s,10)||'';
 }
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(db));}
+  try{
+    if(SHEET_MODE){localStorage.setItem(PKEY,JSON.stringify(db.filter(t=>!t.print).map(t=>t.id)));return;}
+    localStorage.setItem(KEY,JSON.stringify(db));}
   catch(e){alert('Opslaan mislukt (opslag vol?). Gebruik kleinere plaatjes.');}
 }
+function parseCSV(s){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+function imgUrl(u){
+  u=(u||'').trim();
+  const m=u.match(/drive\.google\.com\/file\/d\/([^/]+)/)||u.match(/drive\.google\.com\/open\?id=([^&]+)/);
+  return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w240':u;
+}
+async function loadSheet(){
+  $('sheetInfo').textContent='laden...';
+  try{
+    const r=await fetch(sheetUrl,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=parseCSV(await r.text());
+    const head=rows.shift().map(x=>x.trim().toLowerCase());
+    const col=(...keys)=>head.findIndex(h=>keys.some(k=>h.includes(k)));
+    const cO=col('eigenaar','owner'),cI=col('plaatje','afbeeld','foto','image','img'),cD=col('dcc','adres'),
+          cN=col('loknummer','nummer','nr'),cT=col('naam','klasse');
+    if(cN<0&&cD<0)throw new Error('kolommen niet gevonden (nodig: Loknummer, DCC, Naam, Eigenaar, Plaatje)');
+    const off=new Set(JSON.parse(localStorage.getItem(PKEY)||'[]'));
+    const seen={};db=[];
+    rows.forEach(r=>{
+      const nr=(r[cN]||'').trim(), dcc=parseInt(r[cD],10)||calcDcc(nr);
+      if(!nr&&!dcc)return;
+      let id=nr+'|'+dcc; seen[id]=(seen[id]||0)+1; if(seen[id]>1)id+='#'+seen[id];
+      db.push({id,print:!off.has(id),nr,dcc,naam:(r[cT]||'').trim(),owner:(r[cO]||'').trim(),img:imgUrl(r[cI])});
+    });
+    $('sheetInfo').textContent='bijgewerkt '+new Date().toLocaleTimeString('nl-NL')+' · '+db.length+' regels';
+  }catch(e){
+    $('sheetInfo').innerHTML='<span class="warn">Laden mislukt: '+esc(e.message)+'</span>';
+  }
+  render();
+}
 function load(){
+  if(SHEET_MODE){db=[];return;}
   try{db=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){db=null}
   if(!db){db=[];}
 }
@@ -177,9 +235,9 @@ function render(){
       <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Zelfde adres: ${esc(others)}">⚠ ${c.length}× zelfde adres</span>`:''}</td>
       <td>${esc(t.naam)}</td>
       <td>${esc(t.owner)}</td>
-      <td class="noprint" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
+      <td class="noprint localonly" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
     </tr>`;
-  }).join('')||'<tr><td colspan="7" style="text-align:center;padding:20px;color:#777">Geen treinen gevonden. Database leeg? Klik op ⬆ Importeren en kies treinen-testdata.json</td></tr>';
+  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">Geen treinen gevonden. Leeg? Voeg er een toe, of klik op ⬆ Importeren en kies treinen-testdata.json</td></tr>';
 
   const nConf=Object.values(cm).filter(a=>a.length>1).length;
   const nConfLoks=Object.values(cm).filter(a=>a.length>1).reduce((s,a)=>s+a.length,0);
@@ -286,6 +344,7 @@ $('fImport').addEventListener('change',e=>{
 });
 
 load();render();
+if(SHEET_MODE){document.body.classList.add('sheet');$('btnRefresh').onclick=loadSheet;loadSheet();}
 </script>
 </body>
 </html>
