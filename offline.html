@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Train Database (file mode)</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f3f4f6;color:#1f2937}
+  header{background:#1f3a5f;color:#fff;padding:12px 20px}
+  header h1{margin:0;font-size:20px}
+  main{padding:16px 20px;max-width:1300px;margin:auto}
+  .card{background:#fff;border-radius:8px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .card h2{margin:0 0 10px;font-size:16px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  label{display:flex;flex-direction:column;font-size:12px;color:#555;gap:3px}
+  input,select,button{font:inherit;padding:6px 8px;border:1px solid #bbb;border-radius:5px}
+  button{background:#e5e7eb;cursor:pointer}
+  button:hover{background:#d1d5db}
+  button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+  button.primary:hover{background:#1d4ed8}
+  button.danger{color:#b91c1c}
+  .thumb{width:80px;height:50px;object-fit:cover;border-radius:4px;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:22px}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  th,td{padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:middle}
+  th{background:#f9fafb;cursor:pointer;user-select:none;font-size:13px;position:sticky;top:0}
+  th.nosort{cursor:default}
+  tr.conflict td{background:#fee2e2}
+  tr.conflict td:first-child{border-left:5px solid #dc2626}
+  .badge{background:#dc2626;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;cursor:pointer;white-space:nowrap}
+  .dcc{font-weight:700;font-variant-numeric:tabular-nums}
+  .stats{font-size:13px;color:#555;margin-top:8px}
+  .warn{color:#b91c1c;font-weight:600}
+  #preview{max-height:60px;border-radius:4px}
+  .hint{font-size:11px;color:#777}
+  @media print{
+    header,.card,.noprint,td.noprint,th.noprint{display:none!important}
+    body{background:#fff}
+    main{padding:0;max-width:none}
+    tr.unchecked{display:none!important}
+    tr.conflict td{background:#fff!important}
+    th{position:static}
+    .printtitle{display:block!important}
+  }
+  .printtitle{display:none;font-size:18px;margin:0 0 8px}
+  .sheet .localonly{display:none!important}
+  #sheetBar{display:none}.sheet #sheetBar{display:block}
+</style>
+</head>
+<body>
+<header><h1>🚂 Train Database <small style="font-size:13px;font-weight:400;margin-left:12px">File mode · your data lives in a JSON file you choose, pictures come from a folder next to this page</small></h1></header>
+<main>
+
+<div class="card noprint" id="sheetBar">
+  <div class="row"><b>📊 Shared list (Google Sheet)</b> <button class="primary" id="btnRefresh">⟳ Refresh</button> <span class="hint" id="sheetInfo"></span></div>
+  <div class="hint" style="margin-top:6px">Edit in the Google Sheet. Your print checkmarks are only remembered in your own browser.</div>
+</div>
+
+<div class="card noprint localonly">
+  <h2 id="formTitle">Add loco</h2>
+  <div class="row">
+    <label>Loco number<input id="fNr" placeholder="e.g. 37 401" size="12"></label>
+    <label>DCC address <span class="hint">(auto: first 2 + last 2 digits)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
+    <label>Name / class<input id="fNaam" placeholder="e.g. Class 37" size="22"></label>
+    <label>Owner<input id="fOwner" placeholder="e.g. John" size="14" list="ownerList"></label>
+    <label>Picture (path or link) <span class="hint">relative to this HTML file, e.g. pictures/37401.jpg, or https://...</span><input id="fImg" placeholder="pictures/37401.jpg" size="30"></label>
+    <img id="preview" alt="" hidden>
+    <button class="primary" id="btnSave">Add</button>
+    <button id="btnCancel" hidden>Cancel</button>
+  </div>
+  <datalist id="ownerList"></datalist>
+</div>
+
+<div class="card noprint">
+  <h2>Search &amp; filter</h2>
+  <div class="row">
+    <label>Owner<select id="qOwner"></select></label>
+    <label>DCC address<input id="qDcc" type="search" placeholder="e.g. 3701" style="width:110px"></label>
+    <label>Number / name<input id="qText" type="search" placeholder="search..."></label>
+    <label>Sort by
+      <select id="sortSel">
+        <option value="nr">Loco number</option>
+        <option value="dcc">DCC address</option>
+        <option value="naam">Name / class</option>
+        <option value="owner">Owner</option>
+      </select>
+    </label>
+    <label>&nbsp;<button id="sortDir">▲ Ascending</button></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="onlyConf"> Conflicts only</label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="btnAll">Check all visible</button>
+    <button id="btnNone">Uncheck all visible</button>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hideUnchecked"> Hide unchecked locos</label>
+    <button class="primary" id="btnPrint">🖨 Print checked</button>
+    <span style="flex:1"></span>
+    <button id="btnOpen">📂 Open file…</button>
+    <button class="primary" id="btnFileSave">💾 Save</button>
+    <button id="btnExport">Save as…</button>
+    <input type="file" id="fOpen" accept=".json,application/json" hidden>
+    <span class="hint" id="fileStatus"></span>
+    <button class="localonly" id="btnImport">⬆ Merge file…</button>
+    <input type="file" id="fImport" accept=".json,application/json" hidden>
+    <button class="danger localonly" id="btnClear">New (empty)</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<h2 class="printtitle">Locomotives</h2>
+<table>
+  <thead><tr>
+    <th class="noprint nosort" style="width:30px">✔</th>
+    <th class="nosort" style="width:90px">Picture</th>
+    <th data-s="nr">Loco number</th>
+    <th data-s="dcc">DCC</th>
+    <th data-s="naam">Name / class</th>
+    <th data-s="owner">Owner</th>
+    <th class="noprint nosort localonly"></th>
+  </tr></thead>
+  <tbody id="tb"></tbody>
+</table>
+</main>
+
+<script>
+// ===== Google Sheet as data source =====
+// Paste the Google Sheet CSV link here, or use index.html?sheet=<link>
+const SHEET_URL='https://docs.google.com/spreadsheets/d/10fMGL8nmulaRnhIE3QuEpc7a6YbXxB3bMn9FNmNpxnc/gviz/tq?tqx=out:csv&gid=1786588487&headers=1';
+const sheetUrl='';
+const SHEET_MODE=!!sheetUrl;
+const KEY='treinen_db_v1', PKEY='treinen_print_off_v1';
+let db=[], editId=null, imgData='', dccManual=false, sortKey='nr', sortAsc=true;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// DCC = first 2 + last 2 digits of the loco number (short number, <=4 digits: the number itself)
+function calcDcc(nr){
+  const d=String(nr).replace(/\D/g,'');
+  if(!d) return '';
+  const s=d.length<=4?d:d.slice(0,2)+d.slice(-2);
+  return parseInt(s,10)||'';
+}
+function save(){dirty=true;updateStatus();}
+function parseCSV(s){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+function imgUrl(u){
+  u=(u||'').trim();
+  const m=u.match(/drive\.google\.com\/file\/d\/([^/]+)/)||u.match(/drive\.google\.com\/open\?id=([^&]+)/);
+  return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w240':u;
+}
+async function loadSheet(){
+  $('sheetInfo').textContent='loading...';
+  try{
+    const r=await fetch(sheetUrl,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=parseCSV(await r.text());
+    const head=rows.shift().map(x=>x.trim().toLowerCase());
+    const col=(...keys)=>head.findIndex(h=>keys.some(k=>h.includes(k)));
+    const cO=col('eigenaar','owner'),cI=col('plaatje','afbeeld','foto','image','img','picture'),cD=col('dcc','adres','address'),
+          cN=col('loknummer','nummer','number','nr'),cT=col('naam','klasse','name','class');
+    if(cN<0&&cD<0)throw new Error('columns not found (needed: Loco number, DCC, Name, Owner, Picture)');
+    const off=new Set(JSON.parse(localStorage.getItem(PKEY)||'[]'));
+    const seen={};db=[];
+    rows.forEach(r=>{
+      const nr=(r[cN]||'').trim(), dcc=parseInt(r[cD],10)||calcDcc(nr);
+      if(!nr&&!dcc)return;
+      let id=nr+'|'+dcc; seen[id]=(seen[id]||0)+1; if(seen[id]>1)id+='#'+seen[id];
+      db.push({id,print:!off.has(id),nr,dcc,naam:(r[cT]||'').trim(),owner:(r[cO]||'').trim(),img:imgUrl(r[cI])});
+    });
+    $('sheetInfo').textContent='updated '+new Date().toLocaleTimeString('en-GB')+' · '+db.length+' rows';
+  }catch(e){
+    $('sheetInfo').innerHTML='<span class="warn">Loading failed: '+esc(e.message)+'</span>';
+  }
+  render();
+}
+function load(){db=[];}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+// ---------- conflicts ----------
+function conflictMap(){
+  const m={};
+  db.forEach(t=>{if(t.dcc)(m[t.dcc]=m[t.dcc]||[]).push(t);});
+  return m;
+}
+
+// ---------- render ----------
+function render(){
+  const cm=conflictMap();
+  // owner dropdown + datalist
+  const owners=[...new Set(db.map(t=>t.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const cur=$('qOwner').value;
+  $('qOwner').innerHTML='<option value="">All owners</option>'+owners.map(o=>`<option>${esc(o)}</option>`).join('');
+  $('qOwner').value=owners.includes(cur)?cur:'';
+  $('ownerList').innerHTML=owners.map(o=>`<option value="${esc(o)}">`).join('');
+
+  const qo=$('qOwner').value, qd=$('qDcc').value.trim(), qt=$('qText').value.trim().toLowerCase();
+  const onlyConf=$('onlyConf').checked, hideU=$('hideUnchecked').checked;
+  let list=db.filter(t=>{
+    if(qo&&t.owner!==qo)return false;
+    if(qd&&!String(t.dcc).includes(qd))return false;
+    if(qt&&!(t.nr+' '+t.naam).toLowerCase().includes(qt))return false;
+    if(onlyConf&&!(cm[t.dcc]&&cm[t.dcc].length>1))return false;
+    if(hideU&&!t.print)return false;
+    return true;
+  });
+  const k=sortKey;
+  list.sort((a,b)=>{
+    let x=a[k],y=b[k];
+    if(k==='dcc')return (x-y)*(sortAsc?1:-1);
+    if(k==='nr'){return String(x).localeCompare(String(y),undefined,{numeric:true})*(sortAsc?1:-1);}
+    return String(x||'').localeCompare(String(y||''),undefined,{numeric:true,sensitivity:'base'})*(sortAsc?1:-1);
+  });
+  $('tb').innerHTML=list.map(t=>{
+    const c=cm[t.dcc]||[]; const conf=c.length>1;
+    const others=c.filter(o=>o.id!==t.id).map(o=>o.nr).join(', ');
+    return `<tr class="${conf?'conflict':''} ${t.print?'':'unchecked'}" data-id="${t.id}">
+      <td class="noprint"><input type="checkbox" class="chk" ${t.print?'checked':''}></td>
+      <td>${t.img?`<img class="thumb" src="${esc(imgUrl(t.img))}" alt="">`:'<div class="thumb">🚂</div>'}</td>
+      <td><b>${esc(t.nr)}</b></td>
+      <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
+      <td>${esc(t.naam)}</td>
+      <td>${esc(t.owner)}</td>
+      <td class="noprint localonly" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" id="emptyCell" style="text-align:center;padding:20px;color:#777">No locos found. Add one, or click <b>Open file…</b> to load a JSON file.</td></tr>';
+
+  const nConf=Object.values(cm).filter(a=>a.length>1).length;
+  const nConfLoks=Object.values(cm).filter(a=>a.length>1).reduce((s,a)=>s+a.length,0);
+  $('stats').innerHTML=`${list.length} shown of ${db.length} · ${db.filter(t=>t.print).length} checked for print · `+
+    (nConf?`<span class="warn">⚠ ${nConf} addresses in conflict (${nConfLoks} locos)</span>`:'no address conflicts');
+  document.querySelectorAll('th[data-s]').forEach(th=>{
+    th.textContent=th.textContent.replace(/ [▲▼]$/,'');
+    if(th.dataset.s===sortKey)th.textContent+=sortAsc?' ▲':' ▼';
+  });
+  $('sortSel').value=sortKey;
+  $('sortDir').textContent=sortAsc?'▲ Ascending':'▼ Descending';
+}
+
+// ---------- form ----------
+function resetForm(){
+  editId=null;imgData='';dccManual=false;
+  ['fNr','fDcc','fNaam','fOwner'].forEach(i=>$(i).value='');
+  $('fImg').value='';$('preview').hidden=true;
+  $('btnSave').textContent='Add';$('btnCancel').hidden=true;$('formTitle').textContent='Add loco';
+}
+$('fNr').addEventListener('input',()=>{if(!dccManual)$('fDcc').value=calcDcc($('fNr').value);});
+$('fDcc').addEventListener('input',()=>{dccManual=$('fDcc').value!=='';});
+$('btnSave').onclick=()=>{
+  const nr=$('fNr').value.trim();
+  if(!nr){alert('Enter a loco number');return;}
+  const dcc=parseInt($('fDcc').value,10)||calcDcc(nr);
+  const o={nr,dcc,naam:$('fNaam').value.trim(),owner:$('fOwner').value.trim(),img:$('fImg').value.trim()};
+  if(editId){const t=db.find(x=>x.id===editId);Object.assign(t,o);}
+  else db.push({id:uid(),print:true,...o});
+  save();resetForm();render();
+};
+$('btnCancel').onclick=resetForm;
+
+// ---------- table events ----------
+$('tb').addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-id]'); if(!tr)return;
+  const t=db.find(x=>x.id===tr.dataset.id);
+  if(e.target.classList.contains('chk')){t.print=e.target.checked;save();render();}
+  else if(e.target.classList.contains('del')){if(confirm('Delete '+t.nr+'?')){db=db.filter(x=>x!==t);save();render();}}
+  else if(e.target.classList.contains('edit')){
+    editId=t.id;imgData=t.img||'';dccManual=true;
+    $('fNr').value=t.nr;$('fDcc').value=t.dcc;$('fNaam').value=t.naam;$('fOwner').value=t.owner;
+    $('fImg').value=t.img||'';
+    $('btnSave').textContent='Save';$('btnCancel').hidden=false;$('formTitle').textContent='Edit loco';
+    scrollTo({top:0,behavior:'smooth'});
+  }
+  else if(e.target.classList.contains('badge')){$('qDcc').value=e.target.dataset.dcc;render();}
+});
+document.querySelectorAll('th[data-s]').forEach(th=>th.onclick=()=>{
+  if(sortKey===th.dataset.s)sortAsc=!sortAsc;else{sortKey=th.dataset.s;sortAsc=true;}render();
+});
+$('sortSel').onchange=()=>{sortKey=$('sortSel').value;render();};
+$('sortDir').onclick=()=>{sortAsc=!sortAsc;render();};
+['qOwner','qDcc','qText','onlyConf','hideUnchecked'].forEach(i=>$(i).addEventListener('input',render));
+function visibleIds(){return [...document.querySelectorAll('#tb tr[data-id]')].map(r=>r.dataset.id);}
+$('btnAll').onclick=()=>{const v=new Set(visibleIds());db.forEach(t=>{if(v.has(t.id))t.print=true});save();render();};
+$('btnNone').onclick=()=>{const v=new Set(visibleIds());db.forEach(t=>{if(v.has(t.id))t.print=false});save();render();};
+$('btnPrint').onclick=()=>window.print();
+$('btnClear').onclick=()=>{if(confirm('Start a new empty database? '+(dirty?'You have unsaved changes!':''))){db=[];fileHandle=null;fileName='';dirty=false;updateStatus();render();}};
+
+// ---------- export / import ----------
+$('btnExport').onclick=()=>doSave(true);
+$('btnImport').onclick=()=>$('fImport').click();
+$('fImport').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const j=JSON.parse(r.result);
+      const arr=Array.isArray(j)?j:(j.locos||j.treinen);
+      if(!Array.isArray(arr))throw new Error('no list of locos');
+      let added=0,updated=0;
+      arr.forEach(x=>{
+        if(!x)return; x={...x,nr:x.number??x.nr,naam:x.name??x.naam,img:x.picture??x.img}; if(x.nr===undefined)return;
+        const t={id:x.id||uid(),print:x.print!==false,nr:String(x.nr),dcc:parseInt(x.dcc,10)||calcDcc(x.nr),
+                 naam:x.naam||'',owner:x.owner||'',img:x.img||''};
+        const i=db.findIndex(o=>o.id===t.id);
+        if(i>=0){db[i]=t;updated++;}else{db.push(t);added++;}
+      });
+      save();render();
+      alert(`Import done: ${added} new, ${updated} updated.`);
+    }catch(err){alert('Import failed: '+err.message);}
+    $('fImport').value='';
+  };
+  r.readAsText(f);
+});
+
+
+// ---------- file mode: no browser storage, data lives in a JSON file ----------
+let dirty=false, fileHandle=null, fileName='';
+function updateStatus(){
+  $('fileStatus').textContent=(fileName||'no file yet')+(dirty?' · \u26a0 unsaved changes':' · saved');
+  document.title=(dirty?'* ':'')+'Train Database (file mode)';
+}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+document.addEventListener('error',e=>{
+  const i=e.target;
+  if(i.tagName==='IMG'&&i.classList.contains('thumb')){
+    const d=document.createElement('div');d.className='thumb';d.textContent='\u26a0';
+    d.title='Picture not found: '+i.getAttribute('src');i.replaceWith(d);
+  }
+},true);
+function payload(){
+  return JSON.stringify({version:1,locos:db.map(t=>({id:t.id,print:t.print,number:t.nr,dcc:t.dcc,name:t.naam,owner:t.owner,picture:t.img}))},null,1);
+}
+function toLocos(text){
+  const j=JSON.parse(text);
+  const arr=Array.isArray(j)?j:(j.locos||j.treinen);
+  if(!Array.isArray(arr))throw new Error('no list of locos');
+  return arr.filter(x=>x).map(x=>{
+    const nr=x.number??x.nr;
+    return {id:x.id||uid(),print:x.print!==false,nr:String(nr??''),dcc:parseInt(x.dcc,10)||calcDcc(nr),
+            naam:x.name??x.naam??'',owner:x.owner||'',img:x.picture??x.img??''};
+  }).filter(t=>t.nr||t.dcc);
+}
+async function doSave(forceAs){
+  const text=payload();
+  if(window.showSaveFilePicker){
+    try{
+      if(!fileHandle||forceAs)fileHandle=await showSaveFilePicker({suggestedName:fileName||'trains.json',types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+      const w=await fileHandle.createWritable();await w.write(text);await w.close();
+      fileName=fileHandle.name;dirty=false;updateStatus();return;
+    }catch(e){if(e.name==='AbortError')return;console.error(e);}
+  }
+  // fallback (e.g. Firefox): download the file
+  const blob=new Blob([text],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=fileName||'trains.json';a.click();URL.revokeObjectURL(a.href);
+  fileName=a.download;dirty=false;updateStatus();
+}
+function openText(text,name,handle){
+  try{db=toLocos(text);}catch(err){alert('Open failed: '+err.message);return;}
+  fileName=name;fileHandle=handle||null;dirty=false;updateStatus();render();
+}
+$('btnOpen').onclick=async()=>{
+  if(dirty&&!confirm('You have unsaved changes. Open another file anyway?'))return;
+  if(window.showOpenFilePicker){
+    try{
+      const [h]=await showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+      openText(await (await h.getFile()).text(),h.name,h);
+    }catch(e){if(e.name!=='AbortError')console.error(e);}
+  }else $('fOpen').click();
+};
+$('fOpen').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>openText(r.result,f.name,null);r.readAsText(f);e.target.value='';
+});
+$('btnFileSave').onclick=()=>doSave(false);
+
+load();render();updateStatus();
+if(SHEET_MODE){document.body.classList.add('sheet');$('btnRefresh').onclick=loadSheet;loadSheet();}
+</script>
+</body>
+</html>

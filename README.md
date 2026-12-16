@@ -14,3 +14,6 @@ Simple train database in a single HTML file (no install, no server). Data is sto
 
 ## Google Sheet columns
 Loco number, DCC (empty = automatic), Name, Owner, Picture (link). See `trains-template.csv`. Dutch headers (Loknummer, Naam, Eigenaar, Plaatje) also work.
+
+## File mode (`offline.html`)
+No browser storage: open a JSON file, edit, save it back (direct save in Chrome/Edge; download in Firefox). Pictures are paths relative to the HTML file (e.g. `pictures/37401.jpg`) or https links. To use local pictures, save this page next to a `pictures` folder and open it from disk.
