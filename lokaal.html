@@ -46,6 +46,7 @@
   .sheet .localonly{display:none!important}
   #sheetBar{display:none}.sheet #sheetBar{display:block}
 </style>
+<style id="colCss"></style>
 </head>
 <body>
 <header><h1>🚂 Train Database <small style="font-size:13px;font-weight:400;margin-left:12px">Your own database in your browser · import/export with JSON</small></h1></header>
@@ -60,9 +61,14 @@
   <h2 id="formTitle">Add loco</h2>
   <div class="row">
     <label>Loco number<input id="fNr" placeholder="e.g. 37 401" size="12"></label>
-    <label>DCC address <span class="hint">(auto: first 2 + last 2 digits)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
+    <label class="c-dcc">DCC address <span class="hint">(auto: first 2 + last 2 digits)</span><input id="fDcc" type="number" min="1" max="9999" size="6" style="width:110px"></label>
     <label>Name / class<input id="fNaam" placeholder="e.g. Class 37" size="22"></label>
-    <label>Owner<input id="fOwner" placeholder="e.g. John" size="14" list="ownerList"></label>
+    <label class="c-owner">Owner<input id="fOwner" placeholder="e.g. John" size="14" list="ownerList"></label>
+    <label class="c-maker">Manufacturer<input id="fMaker" placeholder="e.g. Hornby" size="14"></label>
+    <label class="c-artno">Article number<input id="fArt" placeholder="e.g. R3456" size="12"></label>
+    <label class="c-livery">Livery<input id="fLivery" size="16"></label>
+    <label class="c-decoder">Decoder type<input id="fDecoder" size="14"></label>
+    <label class="c-notes">Notes<input id="fNotes" size="24"></label>
     <button class="primary" id="btnSave">Add</button>
     <button id="btnCancel" hidden>Cancel</button>
   </div>
@@ -72,19 +78,14 @@
 <div class="card noprint">
   <h2>Search &amp; filter</h2>
   <div class="row">
-    <label>Owner<select id="qOwner"></select></label>
-    <label>DCC address<input id="qDcc" type="search" placeholder="e.g. 3701" style="width:110px"></label>
-    <label>Number / name<input id="qText" type="search" placeholder="search..."></label>
+    <label class="c-owner">Owner<select id="qOwner"></select></label>
+    <label class="c-dcc">DCC address<input id="qDcc" type="search" placeholder="e.g. 3701" style="width:110px"></label>
+    <label>Search<input id="qText" type="search" placeholder="search..."></label>
     <label>Sort by
-      <select id="sortSel">
-        <option value="nr">Loco number</option>
-        <option value="dcc">DCC address</option>
-        <option value="naam">Name / class</option>
-        <option value="owner">Owner</option>
-      </select>
+      <select id="sortSel"></select>
     </label>
     <label>&nbsp;<button id="sortDir">▲ Ascending</button></label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="onlyConf"> Conflicts only</label>
+    <label class="c-dcc" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="onlyConf"> Conflicts only</label>
   </div>
   <div class="row" style="margin-top:10px">
     <button id="btnAll">Check all visible</button>
@@ -97,6 +98,7 @@
     <input type="file" id="fImport" accept=".json,application/json" hidden>
     <button class="danger localonly" id="btnClear">Clear all</button>
   </div>
+  <div class="row" style="margin-top:10px"><b style="font-size:13px">Show columns:</b><span id="colBox" class="row" style="gap:14px"></span></div>
   <div class="stats" id="stats"></div>
 </div>
 
@@ -105,9 +107,14 @@
   <thead><tr>
     <th class="noprint nosort" style="width:30px">✔</th>
     <th data-s="nr">Loco number</th>
-    <th data-s="dcc">DCC</th>
+    <th class="c-dcc" data-s="dcc">DCC</th>
     <th data-s="naam">Name / class</th>
-    <th data-s="owner">Owner</th>
+    <th class="c-owner" data-s="owner">Owner</th>
+    <th class="c-maker" data-s="maker">Manufacturer</th>
+    <th class="c-artno" data-s="artno">Article no.</th>
+    <th class="c-livery" data-s="livery">Livery</th>
+    <th class="c-decoder" data-s="decoder">Decoder</th>
+    <th class="c-notes" data-s="notes">Notes</th>
     <th class="noprint nosort localonly"></th>
   </tr></thead>
   <tbody id="tb"></tbody>
@@ -124,6 +131,45 @@ const KEY='treinen_db_v1', PKEY='treinen_print_off_v1';
 let db=[], editId=null, imgData='', dccManual=false, sortKey='nr', sortAsc=true;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- optional columns (remembered in this browser) ----------
+const COLDEF=[{k:'dcc',label:'DCC address'},{k:'owner',label:'Owner'},{k:'maker',label:'Manufacturer'},{k:'artno',label:'Article number'},{k:'livery',label:'Livery'},{k:'decoder',label:'Decoder type'},{k:'notes',label:'Notes'}];
+const COLKEY='train_cols_local_v1', COLDEFAULT=[];
+const SORTABLE=[['nr','Loco number'],['dcc','DCC address'],['naam','Name / class'],['owner','Owner'],['maker','Manufacturer'],['artno','Article number'],['livery','Livery'],['decoder','Decoder type'],['notes','Notes']];
+const TEXTCOLS=['owner','maker','artno','livery','decoder','notes'];
+const EXTRA=[['maker','manufacturer'],['artno','article_number'],['livery','livery'],['decoder','decoder'],['notes','notes']];
+const xIn=x=>Object.fromEntries(EXTRA.map(([a,b])=>[a,String(x[b]??x[a]??'')]));
+const xOut=t=>Object.fromEntries(EXTRA.map(([a,b])=>[b,t[a]||'']));
+// the DCC address is left out of the file when the DCC column is off and the value is just the automatic one
+const dccOut=t=>(cols.has('dcc')||t.dcc!==calcDcc(t.nr))?t.dcc:undefined;
+let cols=new Set(COLDEFAULT), colsStored=false, sawDcc=false;
+try{const s=JSON.parse(localStorage.getItem(COLKEY));if(Array.isArray(s)){cols=new Set(s);colsStored=true;}}catch(e){}
+const hay=t=>[t.nr,t.naam,...TEXTCOLS.filter(k=>cols.has(k)).map(k=>t[k])].join(' ').toLowerCase();
+function saveCols(){try{localStorage.setItem(COLKEY,JSON.stringify([...cols]));colsStored=true;}catch(e){}}
+function applyCols(){
+  $('colCss').textContent=COLDEF.filter(c=>!cols.has(c.k)).map(c=>'.c-'+c.k+'{display:none!important}').join('\n');
+  $('colBox').innerHTML=COLDEF.map(c=>`<label><input type="checkbox" data-col="${c.k}" ${cols.has(c.k)?'checked':''}> ${c.label}</label>`).join('');
+  // a hidden column must not keep filtering in the background
+  if(!cols.has('owner'))$('qOwner').value='';
+  if(!cols.has('dcc')){$('qDcc').value='';$('onlyConf').checked=false;}
+  const opts=SORTABLE.filter(([k])=>k==='nr'||k==='naam'||cols.has(k));
+  if(!opts.some(([k])=>k===sortKey))sortKey='nr';
+  $('sortSel').innerHTML=opts.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  $('sortSel').value=sortKey;
+}
+// after loading/importing data: show the columns that actually contain data
+function autoShow(){
+  let ch=false;
+  TEXTCOLS.forEach(k=>{if(!cols.has(k)&&db.some(t=>t[k])){cols.add(k);ch=true;}});
+  if(sawDcc&&!cols.has('dcc')){cols.add('dcc');ch=true;}
+  if(ch)saveCols();
+  applyCols();
+}
+$('colBox').addEventListener('change',e=>{
+  const k=e.target.dataset.col;if(!k)return;
+  if(e.target.checked)cols.add(k);else cols.delete(k);
+  saveCols();applyCols();render();
+});
 
 // DCC = first 2 + last 2 digits of the loco number (short number, <=4 digits: the number itself)
 function calcDcc(nr){
@@ -197,7 +243,7 @@ function conflictMap(){
 
 // ---------- render ----------
 function render(){
-  const cm=conflictMap();
+  const cm=cols.has('dcc')?conflictMap():{};
   // owner dropdown + datalist
   const owners=[...new Set(db.map(t=>t.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const cur=$('qOwner').value;
@@ -210,7 +256,7 @@ function render(){
   let list=db.filter(t=>{
     if(qo&&t.owner!==qo)return false;
     if(qd&&!String(t.dcc).includes(qd))return false;
-    if(qt&&!(t.nr+' '+t.naam).toLowerCase().includes(qt))return false;
+    if(qt&&!hay(t).includes(qt))return false;
     if(onlyConf&&!(cm[t.dcc]&&cm[t.dcc].length>1))return false;
     if(hideU&&!t.print)return false;
     return true;
@@ -228,17 +274,22 @@ function render(){
     return `<tr class="${conf?'conflict':''} ${t.print?'':'unchecked'}" data-id="${t.id}">
       <td class="noprint"><input type="checkbox" class="chk" ${t.print?'checked':''}></td>
       <td><b>${esc(t.nr)}</b></td>
-      <td><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
+      <td class="c-dcc"><span class="dcc">${esc(t.dcc)}</span> ${conf?`<span class="badge noprint" data-dcc="${esc(t.dcc)}" title="Same address: ${esc(others)}">⚠ ${c.length}× same address</span>`:''}</td>
       <td>${esc(t.naam)}</td>
-      <td>${esc(t.owner)}</td>
+      <td class="c-owner">${esc(t.owner)}</td>
+      <td class="c-maker">${esc(t.maker)}</td>
+      <td class="c-artno">${esc(t.artno)}</td>
+      <td class="c-livery">${esc(t.livery)}</td>
+      <td class="c-decoder">${esc(t.decoder)}</td>
+      <td class="c-notes">${esc(t.notes)}</td>
       <td class="noprint localonly" style="white-space:nowrap"><button class="edit">✎</button> <button class="del danger">✕</button></td>
     </tr>`;
-  }).join('')||'<tr><td colspan="6" id="emptyCell" style="text-align:center;padding:20px;color:#777">No locos found. Add one, import your own JSON, or <a href="trains-testdata.json" download>download example data</a> and import it with ⬆ Import.</td></tr>';
+  }).join('')||'<tr><td colspan="20" id="emptyCell" style="text-align:center;padding:20px;color:#777">No locos found. Add one, import your own JSON, or <a href="trains-testdata.json" download>download example data</a> and import it with ⬆ Import.</td></tr>';
 
   const nConf=Object.values(cm).filter(a=>a.length>1).length;
   const nConfLoks=Object.values(cm).filter(a=>a.length>1).reduce((s,a)=>s+a.length,0);
-  $('stats').innerHTML=`${list.length} shown of ${db.length} · ${db.filter(t=>t.print).length} checked for print · `+
-    (nConf?`<span class="warn">⚠ ${nConf} addresses in conflict (${nConfLoks} locos)</span>`:'no address conflicts');
+  $('stats').innerHTML=`${list.length} shown of ${db.length} · ${db.filter(t=>t.print).length} checked for print`+
+    (!cols.has('dcc')?'':' · '+(nConf?`<span class="warn">⚠ ${nConf} addresses in conflict (${nConfLoks} locos)</span>`:'no address conflicts'));
   document.querySelectorAll('th[data-s]').forEach(th=>{
     th.textContent=th.textContent.replace(/ [▲▼]$/,'');
     if(th.dataset.s===sortKey)th.textContent+=sortAsc?' ▲':' ▼';
@@ -250,7 +301,7 @@ function render(){
 // ---------- form ----------
 function resetForm(){
   editId=null;imgData='';dccManual=false;
-  ['fNr','fDcc','fNaam','fOwner'].forEach(i=>$(i).value='');
+  ['fNr','fDcc','fNaam','fOwner','fMaker','fArt','fLivery','fDecoder','fNotes'].forEach(i=>$(i).value='');
   
   $('btnSave').textContent='Add';$('btnCancel').hidden=true;$('formTitle').textContent='Add loco';
 }
@@ -260,7 +311,7 @@ $('btnSave').onclick=()=>{
   const nr=$('fNr').value.trim();
   if(!nr){alert('Enter a loco number');return;}
   const dcc=parseInt($('fDcc').value,10)||calcDcc(nr);
-  const o={nr,dcc,naam:$('fNaam').value.trim(),owner:$('fOwner').value.trim(),img:imgData};
+  const o={nr,dcc,naam:$('fNaam').value.trim(),owner:$('fOwner').value.trim(),maker:$('fMaker').value.trim(),artno:$('fArt').value.trim(),livery:$('fLivery').value.trim(),decoder:$('fDecoder').value.trim(),notes:$('fNotes').value.trim(),img:imgData};
   if(editId){const t=db.find(x=>x.id===editId);Object.assign(t,o);}
   else db.push({id:uid(),print:true,...o});
   save();resetForm();render();
@@ -275,7 +326,7 @@ $('tb').addEventListener('click',e=>{
   else if(e.target.classList.contains('del')){if(confirm('Delete '+t.nr+'?')){db=db.filter(x=>x!==t);save();render();}}
   else if(e.target.classList.contains('edit')){
     editId=t.id;imgData=t.img||'';dccManual=true;
-    $('fNr').value=t.nr;$('fDcc').value=t.dcc;$('fNaam').value=t.naam;$('fOwner').value=t.owner;
+    $('fNr').value=t.nr;$('fDcc').value=t.dcc;$('fNaam').value=t.naam;$('fOwner').value=t.owner;$('fMaker').value=t.maker||'';$('fArt').value=t.artno||'';$('fLivery').value=t.livery||'';$('fDecoder').value=t.decoder||'';$('fNotes').value=t.notes||'';
     
     $('btnSave').textContent='Save';$('btnCancel').hidden=false;$('formTitle').textContent='Edit loco';
     scrollTo({top:0,behavior:'smooth'});
@@ -296,7 +347,7 @@ $('btnClear').onclick=()=>{if(confirm('Delete ALL locos?')){db=[];save();render(
 
 // ---------- export / import ----------
 $('btnExport').onclick=async()=>{
-  const text=JSON.stringify({version:1,locos:db.map(t=>({id:t.id,print:t.print,number:t.nr,dcc:t.dcc,name:t.naam,owner:t.owner,picture:t.img}))},null,1);
+  const text=JSON.stringify({version:1,locos:db.map(t=>({id:t.id,print:t.print,number:t.nr,dcc:dccOut(t),name:t.naam,owner:t.owner,...xOut(t),picture:t.img}))},null,1);
   const name='trains-'+new Date().toISOString().slice(0,10)+'.json';
   // Chrome/Edge: let the user choose folder and file name
   if(window.showSaveFilePicker){
@@ -322,13 +373,13 @@ $('fImport').addEventListener('change',e=>{
       if(!Array.isArray(arr))throw new Error('no list of locos');
       let added=0,updated=0;
       arr.forEach(x=>{
-        if(!x)return; x={...x,nr:x.number??x.nr,naam:x.name??x.naam,img:x.picture??x.img}; if(x.nr===undefined)return;
+        if(!x)return; if(x.dcc!==undefined&&x.dcc!=='')sawDcc=true; x={...x,nr:x.number??x.nr,naam:x.name??x.naam,img:x.picture??x.img}; if(x.nr===undefined)return;
         const t={id:x.id||uid(),print:x.print!==false,nr:String(x.nr),dcc:parseInt(x.dcc,10)||calcDcc(x.nr),
-                 naam:x.naam||'',owner:x.owner||'',img:x.img||''};
+                 naam:x.naam||'',owner:x.owner||'',...xIn(x),img:x.img||''};
         const i=db.findIndex(o=>o.id===t.id);
         if(i>=0){db[i]=t;updated++;}else{db.push(t);added++;}
       });
-      save();render();
+      save();autoShow();render();
       alert(`Import done: ${added} new, ${updated} updated.`);
     }catch(err){alert('Import failed: '+err.message);}
     $('fImport').value='';
@@ -336,7 +387,9 @@ $('fImport').addEventListener('change',e=>{
   r.readAsText(f);
 });
 
-load();render();
+load();
+if(!colsStored&&db.length){cols.add('dcc');autoShow();}   // existing database from before: keep showing what it has
+applyCols();render();
 if(SHEET_MODE){document.body.classList.add('sheet');$('btnRefresh').onclick=loadSheet;loadSheet();}
 </script>
 </body>
